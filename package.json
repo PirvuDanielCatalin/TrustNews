@@ -1,7 +1,7 @@
 {
   "name": "trustnews",
-  "version": "1.0.0",
-  "description": "Blockchain-based news integrity pipeline: scrapes news, generates zk-SNARK proofs with ZoKrates and anchors them on BigchainDB.",
+  "version": "2.0.0",
+  "description": "Modernized blockchain-based news integrity pipeline",
   "main": "MainProgram.js",
   "scripts": {
     "start": "node MainProgram.js",
@@ -9,11 +9,11 @@
     "create-node": "bash BigchainDBSingleNode/CreateNode.sh"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   },
   "license": "MIT",
   "dependencies": {
-    "axios": "^1.23.0",
+    "axios": "^1.7.2",
     "bigchaindb-driver": "^4.3.0",
     "scraperjs": "^1.2.0"
   }

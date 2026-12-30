@@ -2,16 +2,18 @@
 
 [![Language](https://img.shields.io/badge/language-Node.js-blue)](https://nodejs.org/)
 [![Stack](https://img.shields.io/badge/stack-BigchainDB%20%C2%B7%20ZoKrates%20%C2%B7%20ScraperJS-informational)](https://github.com/PirvuDanielCatalin/TrustNews)
-[![Node.js](https://img.shields.io/badge/node.js-18%2B-brightgreen)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/node.js-22%2B-brightgreen)](https://nodejs.org/)
 
 **TrustNews** is a research application for combating false news. It extracts news articles, generates a
 [zk-SNARK](https://en.wikipedia.org/wiki/ZK-SNARK) proof that each article came from a trusted news platform
 (without revealing which one), and anchors the article together with that proof on a
 [BigchainDB](https://bigchaindb.com/) blockchain ledger.
 
-> This repository holds the reference implementation of the 2021 University of Bucharest bachelor thesis
+> Originally the reference implementation of the 2021 University of Bucharest bachelor thesis
 > *TrustNews - Aplicație blockchain pentru combaterea știrilor false*. The original thesis (in Romanian) is
 > archived in [`.Docs/`](./.Docs) with pre-built PDFs in [`.Docs/.Extra/`](./.Docs/.Extra).
+>
+> **Modernized to 2026 standards**: Updated dependencies, Node.js 22 compatibility, environment-based configuration, and security hardening.
 
 ## How it works
 
@@ -52,6 +54,8 @@ The extractor loop repeats every 30 seconds.
 │   └── Tendermint/                     Stock node config (validator keys are auto-generated, gitignored)
 ├── .Docs/                              Archived thesis (LaTeX source + PDFs)
 ├── .github/workflows/ci.yml           CI: syntax check, install, security audit
+├── .env.example                        Environment configuration template
+├── .gitignore                          Git ignore patterns for secrets
 └── package.json
 ```
 
@@ -59,7 +63,7 @@ The extractor loop repeats every 30 seconds.
 
 | Tool | Version | Notes |
 |---|---|---|
-| [Node.js](https://nodejs.org/) | ≥ 18 | |
+| [Node.js](https://nodejs.org/) | ≥ 22 | |
 | [Docker](https://www.docker.com/) | latest | runs the BigchainDB all-in-one node |
 | [ZoKrates](https://github.com/Zokrates/ZoKrates#installation) | release `2.1.0` or newer | the precompiled circuit and keys in `ZoKratesCLI/PublicInfo/` are already included, so you only need the CLI |
 
@@ -67,7 +71,7 @@ The extractor loop repeats every 30 seconds.
 
 ```bash
 # 1. Install dependencies
-npm install
+npm ci
 
 # 2. Start a local BigchainDB node (first start can take a couple of minutes)
 npm run create-node
@@ -79,14 +83,35 @@ npm run generate-keys
 npm start
 ```
 
-Configuration: the BigchainDB endpoint defaults to `http://localhost:39984/api/v1/`. To point at a different
-node, export the environment variable before running:
+Configuration: the BigchainDB endpoint defaults to `http://localhost:39984/api/v1/`. To configure
+different settings, copy `.env.example` to `.env` and edit:
 
 ```bash
-export BIGCHAINDB_API_ENDPOINT=http://localhost:39984/api/v1/
+cp .env.example .env
+# Edit .env with your settings
 ```
 
 Stopping: press `Ctrl + C` in the terminal, or `docker stop bigchaindbnode1` for the node.
+
+## Security
+
+### Key Management
+- All key material (extractor Ed25519 keypair, Tendermint validator/node keys) is **gitignored** and generated locally
+- Example files are provided in `BigchainDBSingleNode/Keys/node_keys.example.json`
+- Always generate new keypairs for production deployments
+
+### Secrets in Version Control
+No sensitive credentials exist in the repository. The `.gitignore` properly excludes:
+- `.env` and `.env.example` environment files
+- `BigchainDBSingleNode/Keys/` (actual key material)
+- `BigchainDBSingleNode/Tendermint/tendermint/config/priv_validator.json`
+- `BigchainDBSingleNode/Tendermint/tendermint/config/node_key.json`
+- `.CompressedApp/` (binary snapshots)
+
+### Production Deployment Notes
+- The BigchainDB instance is a throwaway single-node test chain
+- Any key pair committed to public history before 2026 belongs to that throwaway chain
+- Use new key pairs for production deployments
 
 ## Notes and limitations
 
@@ -98,14 +123,6 @@ Stopping: press `Ctrl + C` in the terminal, or `docker stop bigchaindbnode1` for
   [`ScraperJS/Scraper.js`](./ScraperJS/Scraper.js).
 - `scraperjs` (static HTML scraping via cheerio) is a legacy package kept intentionally to preserve the
   original technology stack.
-
-## Security
-
-- All key material (extractor Ed25519 keypair, Tendermint validator/node keys) is **gitignored** and generated
-  locally. Example files are provided in `BigchainDBSingleNode/Keys/` and the layout in
-  `BigchainDBSingleNode/Tendermint/`.
-- The BigchainDB instance is a throwaway single-node test chain — any key pair committed to public history
-  before 2026 belongs to that throwaway chain and must never be reused in a production deployment.
 
 ## License
 

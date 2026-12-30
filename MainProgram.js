@@ -7,12 +7,11 @@ const { ScrapeBBC } = require("./ScraperJS/Scraper.js");
 const { GenerateProof } = require("./ZoKratesCLI/GenerateProof.js");
 const { VerifyProof } = require("./ZoKratesCLI/VerifyProof.js");
 
-const EXTRACTOR_KEY_FILE = path.join(
-  __dirname,
-  "BigchainDBSingleNode",
-  "Keys",
-  "node_keys.json"
-);
+// Use environment variable or default to local keys directory
+// Generate keys with: npm run generate-keys
+const EXTRACTOR_KEY_FILE =
+  process.env.EXTRACTOR_KEY_FILE ||
+  path.join(__dirname, "BigchainDBSingleNode", "Keys", "node_keys.json");
 
 // Each news platform is assigned a distinct prime number. The product of all
 // primes is the public input of the zk-SNARK; the chosen platform's prime is
