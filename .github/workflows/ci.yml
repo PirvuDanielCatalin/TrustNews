@@ -63,13 +63,13 @@ jobs:
           fetch-depth: 0
 
       - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@6d6e1a724f1b4b9e5e9c5e7a6b8c9e9c5a4b3c2d  # v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
         with:
           config: .gitleaks.toml
           args: detect --source . --no-banner --report-format json --report-path gitleaks-report.json --exit-code 1
 
       - name: Upload gitleaks report
-        uses: actions/upload-artifact@5a4ef8a45eb9b2c7f25f4c5d6b8c9e9c5a4b3c2d  # v4
+        uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874  # v4
         if: always()
         with:
           name: gitleaks-report

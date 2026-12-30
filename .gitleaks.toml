@@ -3,7 +3,7 @@ title = "TrustNews leak detection"
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlist]]
 # Key material from the 2021 throwaway test chain that was committed to history
 # before the 2026 modernization. The chain and its keys are disposable; the
 # live repo now generates and gitignores fresh keys, so these historical
