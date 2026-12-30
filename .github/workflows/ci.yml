@@ -64,14 +64,13 @@ jobs:
 
       - name: Run gitleaks
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
-        with:
-          config: .gitleaks.toml
-          args: detect --source . --no-banner --report-format json --report-path gitleaks-report.json --exit-code 1
+        # The action loads .gitleaks.toml from the repo root automatically
+        # (defaults + historical allowlist for the 2021 throwaway test-chain keys).
 
       - name: Upload gitleaks report
         uses: actions/upload-artifact@50769540e7f4bd5e21e526ee35c689e35e0d6874  # v4
         if: always()
         with:
           name: gitleaks-report
-          path: gitleaks-report.json
+          path: results.sarif
           retention-days: 7
