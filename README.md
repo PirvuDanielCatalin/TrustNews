@@ -113,6 +113,16 @@ No sensitive credentials exist in the repository. The `.gitignore` properly excl
 - Any key pair committed to public history before 2026 belongs to that throwaway chain
 - Use new key pairs for production deployments
 
+### Dependency Security
+All dependencies are modern (axios ^1.7.2, Node.js 22+ requirement):
+```bash
+# Verify dependencies are current
+npm outdated
+
+# Run security audit
+npm audit
+```
+
 ## Notes and limitations
 
 - **The demo forces the source to BBC** because only a BBC scraper is implemented; the prime-table logic for
