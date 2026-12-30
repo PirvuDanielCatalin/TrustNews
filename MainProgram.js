@@ -1,108 +1,98 @@
 const fs = require("fs");
-const util = require("util");
+const path = require("path");
 
-const bigchaindb_utils = require("./BigchainDBSingleNode/Create&Transfer.js");
+const bigchaindb_utils = require("./BigchainDBSingleNode/Transactions.js");
 const bigchaindb_check = require("./BigchainDBSingleNode/CheckTransaction.js");
-const scraperjs = require("./ScraperJS/Scraper.js");
-const zokrates_create = require("./ZoKratesCLI/GenerateProof.js");
-const zokrates_verify = require("./ZoKratesCLI/VerifyProof.js");
-const utilities = require("./Utilities/General.js");
+const { ScrapeBBC } = require("./ScraperJS/Scraper.js");
+const { GenerateProof } = require("./ZoKratesCLI/GenerateProof.js");
+const { VerifyProof } = require("./ZoKratesCLI/VerifyProof.js");
 
-var news_platforms = [
-  { name: "CNN", prime_nr: "3" },
-  { name: "BBC", prime_nr: "5" },
-  { name: "The Economist", prime_nr: "7" },
-  { name: "The Wall Street Journal", prime_nr: "11" },
-  { name: "World Health Organization", prime_nr: "17" },
+const EXTRACTOR_KEY_FILE = path.join(
+  __dirname,
+  "BigchainDBSingleNode",
+  "Keys",
+  "node_keys.json"
+);
+
+// Each news platform is assigned a distinct prime number. The product of all
+// primes is the public input of the zk-SNARK; the chosen platform's prime is
+// the private witness. A valid proof shows that the chosen prime divides the
+// product, i.e. that the news came from a known platform, without revealing
+// which one.
+const news_platforms = [
+  { name: "CNN", prime_nr: 3 },
+  { name: "BBC", prime_nr: 5 },
+  { name: "The Economist", prime_nr: 7 },
+  { name: "The Wall Street Journal", prime_nr: 11 },
+  { name: "World Health Organization", prime_nr: 17 },
 ];
 
-async function Extract() {
-  // Choose news platform
-  product_of_prime_nrs = 1;
-  news_platforms.map((elem) => {
-    product_of_prime_nrs *= elem.prime_nr;
-  });
+// Demo limitation: only the BBC scraper is implemented, so the source is
+// always forced to BBC.
+const demo_platform = news_platforms.find((platform) => platform.name === "BBC");
 
-  len = news_platforms.length;
-  news_platform = news_platforms[Math.floor(Math.random() * len)];
-
-  // !!! Important for demo
-  // !!! Force the source to be BBC
-  news_platform = { name: "BBC", prime_nr: "5" };
-
-  //////////////
-  // ScrapeJS //
-  //////////////
-  var scrape = null;
-  switch (news_platform.name) {
-    case "CNN":
-      scrape = await scraperjs.ScrapeCNN();
-      break;
-    case "BBC":
-      scrape = await scraperjs.ScrapeBBC();
-      break;
-    case "The Economist":
-      scrape = await scraperjs.ScrapeTheEconomist();
-      break;
-    case "The Wall Street Journal":
-      scrape = await scraperjs.ScrapeTheWallStreetJournal();
-      break;
-    case "World Health Organization":
-      scrape = await scraperjs.ScrapeWorldHealthOrganization();
-      break;
-    default:
-      return -1;
-  }
-
-  ////////////////////////
-  // ScrapeJS / Results //
-  ////////////////////////
-  news_title = scrape[0];
-  news_content = scrape[1];
-
-  //////////////
-  // ZoKrates //
-  //////////////
-  witness = news_platform.prime_nr + " " + product_of_prime_nrs;
-  var generate_proof = zokrates_create.GenerateProof(witness);
-  // var verify_proof = zokrates_verify.VerifyProof(generate_proof);
-
-  ////////////////
-  // BigchainDB //
-  ////////////////
-  var extractor_keys = fs.readFileSync(
-    "BigchainDBSingleNode/Keys/node1_keys.json",
-    "utf8"
+function product_of_primes() {
+  return news_platforms.reduce(
+    (product, platform) => product * platform.prime_nr,
+    1
   );
-  extractor_keys = JSON.parse(extractor_keys);
+}
 
-  var create_transaction = await bigchaindb_utils.CreateNews(
+async function Extract() {
+  // Scrape a random BBC technology article
+  const [news_title, news_content] = await ScrapeBBC();
+
+  // Generate and verify the zk-SNARK proof
+  const witness = `${demo_platform.prime_nr} ${product_of_primes()}`;
+  const proof = await GenerateProof(witness);
+  console.log("> Proof verified: " + (await VerifyProof(proof)));
+
+  // Load the extractor's keypair and anchor the news on the blockchain
+  const extractor_keys = JSON.parse(
+    fs.readFileSync(EXTRACTOR_KEY_FILE, "utf8")
+  );
+
+  const created_transaction = await bigchaindb_utils.CreateNews(
     news_title,
     news_content,
-    generate_proof,
+    proof,
     extractor_keys.publicKey,
     extractor_keys.privateKey
   );
 
-  let check_request = await bigchaindb_check.CheckTransaction(
-    create_transaction.id
-  );
+  await bigchaindb_check.CheckTransaction(created_transaction.id);
 }
 
 function Main() {
-  five_minutes_time_interval = 5 * 60 * 1000;
-  thirty_seconds_time_interval = 30 * 1000;
+  const thirty_seconds_time_interval = 30 * 1000;
 
-  var menu_text =
-    "\n> The extractor has started\n" +
-    "\n> Every 30 seconds a new transaction will be made on blockchain\n" +
-    "\n> To stop the program press Ctrl + C\n";
+  console.log(
+    "\n> The extractor has started" +
+      "\n> Every 30 seconds a new transaction will be made on the blockchain" +
+      "\n> To stop the program press Ctrl + C"
+  );
 
-  console.log(menu_text);
+  if (!fs.existsSync(EXTRACTOR_KEY_FILE)) {
+    console.error(
+      "> No keypair found at " +
+        EXTRACTOR_KEY_FILE +
+        " - run: node BigchainDBSingleNode/GenerateNodeKeys.js"
+    );
+  }
 
-  var interval = setInterval(function () {
-    Extract();
+  const interval = setInterval(() => {
+    Extract().catch((error) => {
+      console.error(
+        "> Extraction cycle failed: " + (error && error.message)
+      );
+    });
   }, thirty_seconds_time_interval);
+
+  process.on("SIGINT", () => {
+    clearInterval(interval);
+    console.log("\n> Extractor stopped");
+    process.exit(0);
+  });
 
   return 0;
 }

@@ -1,0 +1,17 @@
+title = "TrustNews leak detection"
+
+[extend]
+useDefault = true
+
+[allowlist]
+# Key material from the 2021 throwaway test chain that was committed to history
+# before the 2026 modernization. The chain and its keys are disposable; the
+# live repo now generates and gitignores fresh keys, so these historical
+# occurrences are allowed.
+description = "Historical test-chain secrets (2021), rotated in 2026"
+paths = [
+  '''BigchainDBSingleNode/Keys/node1_keys.json''',
+  '''BigchainDBSingleNode/Keys/node_keys.json''',
+  '''BigchainDBSingleNode/Tendermint/tendermint/config/priv_validator.json''',
+  '''BigchainDBSingleNode/Tendermint/tendermint/config/node_key.json''',
+]

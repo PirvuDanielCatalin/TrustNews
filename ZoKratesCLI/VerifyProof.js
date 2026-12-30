@@ -1,38 +1,34 @@
-const { exec } = require("child_process");
-const utilities = require("../Utilities/General.js");
-
-const util = require("util");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
 const fs = require("fs");
+const path = require("path");
 
-function VerifyProof(proof) {
-  fs.writeFileSync(
-    "./ZoKratesCLI/GeneratedInfo/proof_verified.json",
-    JSON.stringify(proof),
-    function (err) {
-      if (err) {
-        console.log(err);
-      }
-    }
-  );
+const execFileAsync = promisify(execFile);
 
-  utilities.sleep(1000);
+const PUBLIC_INFO_DIR = path.join(__dirname, "PublicInfo");
+const GENERATED_INFO_DIR = path.join(__dirname, "GeneratedInfo");
 
-  verify_cmd =
-    "zokrates verify" +
-    " --proof-path ./ZoKratesCLI/GeneratedInfo/proof_verified.json" +
-    " --verification-key-path ./ZoKratesCLI/PublicInfo/verification.key";
+/**
+ * Writes the proof to GeneratedInfo and verifies it with the zokrates CLI.
+ *
+ * @param {object} proof parsed Groth16 proof
+ * @returns {Promise<string>} the zokrates output (e.g. "Proof verified.")
+ */
+async function VerifyProof(proof) {
+  fs.mkdirSync(GENERATED_INFO_DIR, { recursive: true });
 
-  exec(verify_cmd, (error, stdout, stderr) => {
-    if (error) {
-      console.log("Error: " + error.message);
-      return;
-    }
-    if (stderr) {
-      console.log("Stderr: " + stderr);
-      return;
-    }
-    console.log(stdout);
-  });
+  const proof_path = path.join(GENERATED_INFO_DIR, "proof_verified.json");
+  fs.writeFileSync(proof_path, JSON.stringify(proof));
+
+  const { stdout } = await execFileAsync("zokrates", [
+    "verify",
+    "--proof-path",
+    proof_path,
+    "--verification-key-path",
+    path.join(PUBLIC_INFO_DIR, "verification.key"),
+  ]);
+
+  return stdout.trim();
 }
 
 module.exports = { VerifyProof };

@@ -1,4 +1,23 @@
-*/node_modules/
-*/package-lock.json
-*/package.json
+# Dependencies
 node_modules/
+npm-debug.log*
+
+# Environment
+.env
+
+# BigchainDB key material - generate with: node BigchainDBSingleNode/GenerateNodeKeys.js
+BigchainDBSingleNode/Keys/*.json
+!BigchainDBSingleNode/Keys/node_keys.example.json
+
+# BigchainDB / Tendermint runtime state and auto-generated validator keys
+BigchainDBSingleNode/MongoDB/
+BigchainDBSingleNode/Tendermint/tendermint/data/
+BigchainDBSingleNode/Tendermint/tendermint/config/priv_validator.json
+BigchainDBSingleNode/Tendermint/tendermint/config/node_key.json
+
+# ZoKrates runtime artifacts (regenerated on every run)
+ZoKratesCLI/GeneratedInfo/*
+!ZoKratesCLI/GeneratedInfo/.gitkeep
+
+# Compressed application snapshots
+.CompressedApp/

@@ -1,36 +1,48 @@
-const { exec } = require("child_process");
-const utilities = require("../Utilities/General.js");
-
-const util = require("util");
+const { execFile } = require("child_process");
+const { promisify } = require("util");
 const fs = require("fs");
+const path = require("path");
 
-function GenerateProof(witness) {
-  compute_witness_cmd =
-    "zokrates compute-witness" +
-    " --abi-spec ./ZoKratesCLI/PublicInfo/abi.json" +
-    " --input ./ZoKratesCLI/PublicInfo/out" +
-    " --output ./ZoKratesCLI/GeneratedInfo/witness" +
-    " --arguments " +
-    witness;
+const execFileAsync = promisify(execFile);
 
-  exec(compute_witness_cmd);
+const PUBLIC_INFO_DIR = path.join(__dirname, "PublicInfo");
+const GENERATED_INFO_DIR = path.join(__dirname, "GeneratedInfo");
 
-  utilities.sleep(1000);
+/**
+ * Runs the zokrates CLI to compute a witness and generate a Groth16 proof.
+ *
+ * @param {string|number} witness space-separated witness values, e.g. "5 315"
+ * @returns {Promise<object>} the parsed proof
+ */
+async function GenerateProof(witness) {
+  const witness_args = String(witness).trim().split(/\s+/);
 
-  generate_proof_cmd =
-    "zokrates generate-proof" +
-    " --input ./ZoKratesCLI/PublicInfo/out" +
-    " --proof-path ./ZoKratesCLI/GeneratedInfo/proof.json" +
-    " --proving-key-path ./ZoKratesCLI/PublicInfo/proving.key" +
-    " --witness ./ZoKratesCLI/GeneratedInfo/witness";
+  await execFileAsync("zokrates", [
+    "compute-witness",
+    "--abi-spec",
+    path.join(PUBLIC_INFO_DIR, "abi.json"),
+    "--input",
+    path.join(PUBLIC_INFO_DIR, "out"),
+    "--output",
+    path.join(GENERATED_INFO_DIR, "witness"),
+    ...witness_args,
+  ]);
 
-  exec(generate_proof_cmd);
+  await execFileAsync("zokrates", [
+    "generate-proof",
+    "--input",
+    path.join(PUBLIC_INFO_DIR, "out"),
+    "--proof-path",
+    path.join(GENERATED_INFO_DIR, "proof.json"),
+    "--proving-key-path",
+    path.join(PUBLIC_INFO_DIR, "proving.key"),
+    "--witness",
+    path.join(GENERATED_INFO_DIR, "witness"),
+  ]);
 
-  utilities.sleep(1000);
-
-  var proof = fs.readFileSync("./ZoKratesCLI/GeneratedInfo/proof.json", "utf8");
-
-  proof = JSON.parse(proof);
+  const proof = JSON.parse(
+    fs.readFileSync(path.join(GENERATED_INFO_DIR, "proof.json"), "utf8")
+  );
 
   return proof;
 }

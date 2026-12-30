@@ -1,22 +1,24 @@
 const driver = require("bigchaindb-driver");
-const base58 = require("bs58");
-const crypto = require("crypto");
-const util = require("util");
-const { Ed25519Sha256 } = require("crypto-conditions");
 const fs = require("fs");
+const path = require("path");
 
-const BigchainDB_API_Endpoint = "http://localhost:39984/api/v1/";
-const BigchainDB_Connection = new driver.Connection(BigchainDB_API_Endpoint);
+const KEY_FILE = path.join(__dirname, "Keys", "node_keys.json");
 
-// Initial key generation
-const extractor_keys = new driver.Ed25519Keypair();
-
-fs.writeFileSync(
-  "./BigchainDBSingleNode/Keys/node_keys.json",
-  JSON.stringify(extractor_keys),
-  function (err) {
-    if (err) {
-      console.log(err);
-    }
+function main() {
+  if (fs.existsSync(KEY_FILE)) {
+    console.log(
+      "> Key file already exists (" + KEY_FILE + "); keeping it."
+    );
+    console.log("> Delete the file to generate a fresh keypair.");
+    return;
   }
-);
+
+  fs.mkdirSync(path.dirname(KEY_FILE), { recursive: true });
+
+  const extractor_keys = new driver.Ed25519Keypair();
+
+  fs.writeFileSync(KEY_FILE, JSON.stringify(extractor_keys) + "\n");
+  console.log("> Node keypair written to " + KEY_FILE);
+}
+
+main();
