@@ -1,4 +1,5 @@
-const scraperjs = require("scraperjs");
+const axios = require("axios");
+const { parseHTML } = require("linkedom");
 
 // NOTE: The CSS selectors below target the BBC site layout as it was in 2021.
 // If the site is redesigned, update these selectors.
@@ -6,6 +7,14 @@ const HOME_PAGE_SELECTOR =
   "a.gs-c-promo-heading.gs-o-faux-block-link__overlay-link.gel-pica-bold.nw-o-link-split__anchor";
 const ARTICLE_CONTENT_SELECTOR =
   "div.ssrcss-uf6wea-RichTextComponentWrapper.e1xue1i87";
+
+async function fetchHtml(url) {
+  const response = await axios.get(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (TrustNews integrity pipeline)" },
+    timeout: 30000,
+  });
+  return response.data;
+}
 
 /**
  * Scrapes a random article from the BBC technology page.
@@ -17,15 +26,15 @@ async function ScrapeBBC() {
 
   try {
     // Extract article links from the front page
-    const news = await scraperjs.StaticScraper.create(
+    const frontPage = await fetchHtml(
       "https://www.bbc.com/news/technology"
-    )
-      .scrape(function ($) {
-        return $(HOME_PAGE_SELECTOR)
-          .map(function () {
-            return [[$(this).text(), $(this).attr("href")]];
-          })
-          .get();
+    );
+    const front = parseHTML(frontPage);
+
+    const news = front.document
+      .querySelectorAll(HOME_PAGE_SELECTOR)
+      .map(function (a) {
+        return [a.textContent, a.getAttribute("href")];
       });
 
     if (!news || news.length === 0) {
@@ -40,15 +49,13 @@ async function ScrapeBBC() {
       chosen_news[1][0] === "/" ? endpoint + chosen_news[1] : chosen_news[1];
 
     // Extract the article body
-    const paragraphs = await scraperjs
-      .StaticScraper.create(article_url)
-      .scrape(function ($) {
-        return $(ARTICLE_CONTENT_SELECTOR)
-          .map(function () {
-            return $(this).text();
-          })
-          .get();
-      });
+    const articleHtml = await fetchHtml(article_url);
+    const article = parseHTML(articleHtml);
+    const paragraphs = [...article.document.querySelectorAll(ARTICLE_CONTENT_SELECTOR)].map(
+      function (el) {
+        return el.textContent;
+      }
+    );
 
     if (!paragraphs || paragraphs.length === 0) {
       throw new Error(

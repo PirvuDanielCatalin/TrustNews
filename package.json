@@ -15,6 +15,12 @@
   "dependencies": {
     "axios": "^1.7.2",
     "bigchaindb-driver": "^4.3.0",
-    "scraperjs": "^1.2.0"
+    "linkedom": "^0.18.15"
+  },
+  "overrides": {
+    "decode-uri-component": "0.5.1",
+    "query-string": "10.0.1",
+    "domutils": "4.1.2",
+    "htmlparser2": "12.0.0"
   }
 }

@@ -3,9 +3,8 @@ node_modules/
 npm-debug.log*
 package-lock.json
 
-# Environment
+# Environment files
 .env
-.env.example
 
 # BigchainDB key material - generate with: node BigchainDBSingleNode/GenerateNodeKeys.js
 BigchainDBSingleNode/Keys/

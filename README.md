@@ -131,8 +131,9 @@ npm audit
 - **BBC selectors are layout-specific** (2021 page structure). If scraping fails with "no articles" or
   "could not extract article content", the BBC front page has likely been redesigned — update the selectors in
   [`ScraperJS/Scraper.js`](./ScraperJS/Scraper.js).
-- `scraperjs` (static HTML scraping via cheerio) is a legacy package kept intentionally to preserve the
-  original technology stack.
+- Static HTML scraping is implemented with `axios` (HTTP fetch) and `linkedom`
+  (CSS-selector DOM parsing) instead of the legacy `scraperjs` package, which
+  was abandoned and pulled in a vulnerable `request`-based dependency tree.
 
 ## License
 
