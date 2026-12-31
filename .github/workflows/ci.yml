@@ -46,9 +46,6 @@ jobs:
 
       - name: Run npm audit (report only)
         run: |
-          # The scraperjs dependency chain (cheerio 0.19, request 2.x, phantom
-          # 0.8.4) is intentionally kept to preserve the original 2021 stack;
-          # its legacy advisories are documented in the README and not blocking.
           npm audit || true
 
   # ---------------------------------------------------------------------------
@@ -68,7 +65,8 @@ jobs:
           fetch-depth: 0
 
       - name: Run gitleaks
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7  # v2
+        uses: gitleaks/gitleaks-action@v2.3.9
+        # v2.3.9 is the last open-source version
         # The action loads .gitleaks.toml from the repo root automatically
         # (defaults + historical allowlist for the 2021 throwaway test-chain keys).
 
